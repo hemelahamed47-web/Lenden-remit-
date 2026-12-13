@@ -1,0 +1,181 @@
+'use client';
+
+import { useState } from 'react';
+
+export default function AdminPanel() {
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [page, setPage] = useState('Dashboard');
+
+  const [applications, setApplications] = useState([
+    { id: 1001, name: 'Rahim Uddin', country: 'Canada', status: 'Pending' },
+    { id: 1002, name: 'Karim Hasan', country: 'Australia', status: 'Processing' },
+    { id: 1003, name: 'Nusrat Jahan', country: 'Malaysia', status: 'Approved' },
+  ]);
+
+  if (!loggedIn) {
+    return (
+      <main style={styles.login}>
+        <div style={styles.loginCard}>
+          <h1>Admin Login</h1>
+          <p>Sign in to manage your dashboard</p>
+          <input placeholder="Username" value={username}
+            onChange={e => setUsername(e.target.value)} style={styles.input} />
+          <input placeholder="Password" type="password" value={password}
+            onChange={e => setPassword(e.target.value)} style={styles.input} />
+          <button style={styles.button}
+            onClick={() => {
+              if (username === 'admin' && password === 'Admin@123') {
+                setLoggedIn(true);
+              } else {
+                alert('Incorrect username or password');
+              }
+            }}>
+            Login
+          </button>
+          <small>Demo: admin / Admin@123</small>
+        </div>
+      </main>
+    );
+  }
+
+  const updateStatus = (id: number, status: string) => {
+    setApplications(old => old.map(app =>
+      app.id === id ? { ...app, status } : app
+    ));
+  };
+
+  return (
+    <div style={styles.container}>
+      <aside style={styles.sidebar}>
+        <h2>ADMIN PANEL</h2>
+        {['Dashboard', 'Applications', 'Users', 'Settings'].map(item => (
+          <button key={item} style={styles.nav}
+            onClick={() => setPage(item)}>
+            {item}
+          </button>
+        ))}
+        <button style={styles.logout}
+          onClick={() => setLoggedIn(false)}>
+          Logout
+        </button>
+      </aside>
+
+      <main style={styles.content}>
+        <h1>{page}</h1>
+
+        {page === 'Dashboard' && (
+          <>
+            <div style={styles.cards}>
+              <Card title="Total Applications" value={applications.length} />
+              <Card title="Pending" value={applications.filter(a => a.status === 'Pending').length} />
+              <Card title="Processing" value={applications.filter(a => a.status === 'Processing').length} />
+              <Card title="Approved" value={applications.filter(a => a.status === 'Approved').length} />
+            </div>
+            <h2>Recent Applications</h2>
+          </>
+        )}
+
+        {page === 'Applications' && (
+          <>
+            <h2>All Applications</h2>
+            <button style={styles.button} onClick={() => {
+              const name = prompt('Applicant name?');
+              if (name) setApplications(old => [
+                ...old,
+                { id: Date.now(), name, country: 'Not specified', status: 'Pending' }
+              ]);
+            }}>+ Add Applicant</button>
+          </>
+        )}
+
+        {page === 'Users' && <h2>Applicant Accounts</h2>}
+        {page === 'Settings' && <h2>Dashboard Settings</h2>}
+
+        {(page === 'Applications' || page === 'Dashboard') && (
+          <div style={styles.tableWrap}>
+            <table style={styles.table}>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Name</th><th>Country</th><th>Status</th><th>Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                {applications.map(app => (
+                  <tr key={app.id}>
+                    <td>{app.id}</td>
+                    <td>{app.name}</td>
+                    <td>{app.country}</td>
+                    <td>{app.status}</td>
+                    <td>
+                      <select value={app.status}
+                        onChange={e => updateStatus(app.id, e.target.value)}>
+                        <option>Pending</option>
+                        <option>Processing</option>
+                        <option>Approved</option>
+                        <option>Rejected</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Card({ title, value }: { title: string; value: number }) {
+  return (
+    <div style={styles.card}>
+      <p>{title}</p>
+      <h1>{value}</h1>
+    </div>
+  );
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  login: {
+    minHeight: '100vh', display: 'grid', placeItems: 'center',
+    background: '#f1f3f9', padding: 20
+  },
+  loginCard: {
+    background: 'white', padding: 30, borderRadius: 15,
+    width: '100%', maxWidth: 380, display: 'flex',
+    flexDirection: 'column', gap: 15
+  },
+  input: {
+    padding: 14, border: '1px solid #ddd', borderRadius: 8
+  },
+  button: {
+    padding: 13, background: '#5145cd', color: 'white',
+    border: 0, borderRadius: 8, cursor: 'pointer'
+  },
+  container: { display: 'flex', minHeight: '100vh', background: '#f5f6fa' },
+  sidebar: {
+    width: 220, background: '#171d35', color: 'white',
+    padding: 20, display: 'flex', flexDirection: 'column', gap: 15
+  },
+  nav: {
+    padding: 13, background: '#252d4a', color: 'white',
+    border: 0, borderRadius: 7, textAlign: 'left', cursor: 'pointer'
+  },
+  logout: {
+    marginTop: 'auto', padding: 12, background: '#d94352',
+    color: 'white', border: 0, borderRadius: 7
+  },
+  content: { flex: 1, padding: 30, minWidth: 0 },
+  cards: {
+    display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))',
+    gap: 15, marginBottom: 30
+  },
+  card: {
+    background: 'white', padding: 20, borderRadius: 12,
+    boxShadow: '0 2px 10px #00000008'
+  },
+  tableWrap: { overflowX: 'auto', background: 'white', marginTop: 20 },
+  table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' }
+};
